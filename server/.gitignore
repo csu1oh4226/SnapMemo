@@ -2,4 +2,7 @@ node_modules/
 .env
 *.log
 .DS_Store
-
+data/
+*.json
+!package.json
+!package-lock.json

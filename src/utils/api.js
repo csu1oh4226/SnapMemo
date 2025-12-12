@@ -27,10 +27,21 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    // 네트워크 오류 로깅
+    if (!error.response) {
+      console.error('API 요청 실패:', error.message);
+      if (error.code === 'ERR_NETWORK' || error.message.includes('Network Error')) {
+        console.error('백엔드 서버에 연결할 수 없습니다. 서버가 실행 중인지 확인하세요.');
+      }
+    }
+    
     if (error.response?.status === 401) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      window.location.href = '/login';
+      // 회원가입/로그인 페이지에서는 리다이렉트하지 않음
+      if (!window.location.pathname.includes('/login') && !window.location.pathname.includes('/signup')) {
+        window.location.href = '/login';
+      }
     }
     return Promise.reject(error);
   }
@@ -46,8 +57,11 @@ export const login = (email, password) => {
 };
 
 // Memos API
-export const getMemos = () => {
-  return api.get('/api/memos').then((res) => res.data);
+export const getMemos = (searchQuery = '') => {
+  const url = searchQuery 
+    ? `/api/memos?search=${encodeURIComponent(searchQuery)}`
+    : '/api/memos';
+  return api.get(url).then((res) => res.data);
 };
 
 export const createMemo = (memo) => {

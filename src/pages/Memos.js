@@ -201,6 +201,42 @@ const EmptyState = styled.div`
   font-size: 18px;
 `;
 
+const SearchBox = styled.div`
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+`;
+
+const SearchInput = styled.input`
+  width: 100%;
+  padding: 12px;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 16px;
+  transition: border-color 0.3s;
+
+  &:focus {
+    outline: none;
+    border-color: #667eea;
+  }
+`;
+
+const SearchLabel = styled.label`
+  display: block;
+  margin-bottom: 8px;
+  color: #555;
+  font-weight: 500;
+  font-size: 14px;
+`;
+
+const SearchResults = styled.div`
+  margin-top: 10px;
+  color: #666;
+  font-size: 14px;
+`;
+
 function Memos() {
   const { user, logout } = useAuth();
   const [memos, setMemos] = useState([]);
@@ -209,21 +245,28 @@ function Memos() {
   const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     fetchMemos();
   }, []);
 
-  const fetchMemos = async () => {
+  const fetchMemos = async (search = '') => {
     try {
       setFetching(true);
-      const data = await getMemos();
+      const data = await getMemos(search);
       setMemos(data);
     } catch (error) {
       console.error('메모 불러오기 실패:', error);
     } finally {
       setFetching(false);
     }
+  };
+
+  const handleSearch = (e) => {
+    const query = e.target.value;
+    setSearchQuery(query);
+    fetchMemos(query);
   };
 
   const handleSubmit = async (e) => {
@@ -243,7 +286,8 @@ function Memos() {
       fetchMemos();
     } catch (error) {
       console.error('메모 저장 실패:', error);
-      alert('메모 저장에 실패했습니다.');
+      const errorMessage = error.response?.data?.message || error.message || '메모 저장에 실패했습니다.';
+      alert(`메모 저장 실패: ${errorMessage}`);
     } finally {
       setLoading(false);
     }
@@ -283,6 +327,21 @@ function Memos() {
           <LogoutButton onClick={logout}>로그아웃</LogoutButton>
         </UserInfo>
       </Header>
+
+      <SearchBox>
+        <SearchLabel>메모 검색</SearchLabel>
+        <SearchInput
+          type="text"
+          placeholder="제목 또는 내용으로 검색..."
+          value={searchQuery}
+          onChange={handleSearch}
+        />
+        {searchQuery && (
+          <SearchResults>
+            검색 결과: {memos.length}개의 메모를 찾았습니다.
+          </SearchResults>
+        )}
+      </SearchBox>
 
       <MemoForm onSubmit={handleSubmit}>
         <FormInput
