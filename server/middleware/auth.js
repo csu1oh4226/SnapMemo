@@ -10,7 +10,9 @@ const auth = async (req, res, next) => {
     }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(decoded.userId).select('-password');
+    const user = await User.findByPk(decoded.userId, {
+      attributes: { exclude: ['password'] }
+    });
 
     if (!user) {
       return res.status(401).json({ message: '사용자를 찾을 수 없습니다.' });
@@ -19,9 +21,11 @@ const auth = async (req, res, next) => {
     req.user = user;
     next();
   } catch (error) {
-    res.status(401).json({ message: '유효하지 않은 토큰입니다.' });
+    if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {
+      return res.status(401).json({ message: '유효하지 않은 토큰입니다.' });
+    }
+    res.status(401).json({ message: '인증 오류가 발생했습니다.' });
   }
 };
 
 module.exports = auth;
-

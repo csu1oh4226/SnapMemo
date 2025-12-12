@@ -9,45 +9,27 @@ const api = axios.create({
   },
 });
 
-// 요청 인터셉터: 토큰 추가
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
-  }
-);
-
-// 응답 인터셉터: 401 에러 처리
+// 응답 인터셉터: 네트워크 오류 처리
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      window.location.href = '/login';
+    // 네트워크 오류 로깅
+    if (!error.response) {
+      console.error('API 요청 실패:', error.message);
+      if (error.code === 'ERR_NETWORK' || error.message.includes('Network Error')) {
+        console.error('백엔드 서버에 연결할 수 없습니다. 서버가 실행 중인지 확인하세요.');
+      }
     }
     return Promise.reject(error);
   }
 );
 
-// Auth API
-export const signup = (email, password) => {
-  return api.post('/api/auth/signup', { email, password });
-};
-
-export const login = (email, password) => {
-  return api.post('/api/auth/login', { email, password });
-};
-
 // Memos API
-export const getMemos = () => {
-  return api.get('/api/memos').then((res) => res.data);
+export const getMemos = (searchQuery = '') => {
+  const url = searchQuery 
+    ? `/api/memos?search=${encodeURIComponent(searchQuery)}`
+    : '/api/memos';
+  return api.get(url).then((res) => res.data);
 };
 
 export const createMemo = (memo) => {

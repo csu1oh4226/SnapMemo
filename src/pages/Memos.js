@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { useAuth } from '../context/AuthContext';
 import { getMemos, createMemo, updateMemo, deleteMemo } from '../utils/api';
 import styled from 'styled-components';
 
@@ -15,45 +14,12 @@ const Header = styled.header`
   border-radius: 12px;
   margin-bottom: 20px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 15px;
 `;
 
 const Title = styled.h1`
   color: #333;
   font-size: 24px;
   margin: 0;
-`;
-
-const UserInfo = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  flex-wrap: wrap;
-`;
-
-const UserEmail = styled.span`
-  color: #666;
-  font-size: 14px;
-`;
-
-const LogoutButton = styled.button`
-  padding: 10px 20px;
-  background: #e74c3c;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.3s;
-
-  &:hover {
-    background: #c0392b;
-  }
 `;
 
 const MemoForm = styled.form`
@@ -201,29 +167,71 @@ const EmptyState = styled.div`
   font-size: 18px;
 `;
 
+const SearchBox = styled.div`
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+`;
+
+const SearchInput = styled.input`
+  width: 100%;
+  padding: 12px;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 16px;
+  transition: border-color 0.3s;
+
+  &:focus {
+    outline: none;
+    border-color: #667eea;
+  }
+`;
+
+const SearchLabel = styled.label`
+  display: block;
+  margin-bottom: 8px;
+  color: #555;
+  font-weight: 500;
+  font-size: 14px;
+`;
+
+const SearchResults = styled.div`
+  margin-top: 10px;
+  color: #666;
+  font-size: 14px;
+`;
+
 function Memos() {
-  const { user, logout } = useAuth();
   const [memos, setMemos] = useState([]);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     fetchMemos();
   }, []);
 
-  const fetchMemos = async () => {
+  const fetchMemos = async (search = '') => {
     try {
       setFetching(true);
-      const data = await getMemos();
+      const data = await getMemos(search);
       setMemos(data);
     } catch (error) {
       console.error('메모 불러오기 실패:', error);
     } finally {
       setFetching(false);
     }
+  };
+
+  const handleSearch = (e) => {
+    const query = e.target.value;
+    setSearchQuery(query);
+    fetchMemos(query);
   };
 
   const handleSubmit = async (e) => {
@@ -243,7 +251,8 @@ function Memos() {
       fetchMemos();
     } catch (error) {
       console.error('메모 저장 실패:', error);
-      alert('메모 저장에 실패했습니다.');
+      const errorMessage = error.response?.data?.message || error.message || '메모 저장에 실패했습니다.';
+      alert(`메모 저장 실패: ${errorMessage}`);
     } finally {
       setLoading(false);
     }
@@ -252,7 +261,7 @@ function Memos() {
   const handleEdit = (memo) => {
     setTitle(memo.title);
     setContent(memo.content);
-    setEditingId(memo._id);
+    setEditingId(memo.id || memo._id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -278,11 +287,22 @@ function Memos() {
     <MemosContainer>
       <Header>
         <Title>내 메모</Title>
-        <UserInfo>
-          <UserEmail>{user?.email}</UserEmail>
-          <LogoutButton onClick={logout}>로그아웃</LogoutButton>
-        </UserInfo>
       </Header>
+
+      <SearchBox>
+        <SearchLabel>메모 검색</SearchLabel>
+        <SearchInput
+          type="text"
+          placeholder="제목 또는 내용으로 검색..."
+          value={searchQuery}
+          onChange={handleSearch}
+        />
+        {searchQuery && (
+          <SearchResults>
+            검색 결과: {memos.length}개의 메모를 찾았습니다.
+          </SearchResults>
+        )}
+      </SearchBox>
 
       <MemoForm onSubmit={handleSubmit}>
         <FormInput
@@ -321,15 +341,15 @@ function Memos() {
       ) : (
         <MemosGrid>
           {memos.map((memo) => (
-            <MemoCard key={memo._id}>
+            <MemoCard key={memo.id || memo._id}>
               <MemoTitle>{memo.title}</MemoTitle>
               <MemoContent>{memo.content}</MemoContent>
               <MemoDate>
-                {new Date(memo.createdAt).toLocaleString('ko-KR')}
+                {new Date(memo.createdAt || memo.created_at).toLocaleString('ko-KR')}
               </MemoDate>
               <MemoActions>
                 <EditButton onClick={() => handleEdit(memo)}>수정</EditButton>
-                <DeleteButton onClick={() => handleDelete(memo._id)}>
+                <DeleteButton onClick={() => handleDelete(memo.id || memo._id)}>
                   삭제
                 </DeleteButton>
               </MemoActions>
