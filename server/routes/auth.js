@@ -1,5 +1,6 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
+const { Op } = require('sequelize');
 const User = require('../models/User');
 
 const router = express.Router();
@@ -18,18 +19,23 @@ router.post('/signup', async (req, res) => {
     }
 
     // 이메일 중복 확인
-    const existingUser = await User.findOne({ email });
+    const existingUser = await User.findOne({ 
+      where: { email: email.toLowerCase().trim() } 
+    });
+    
     if (existingUser) {
       return res.status(400).json({ message: '이미 사용 중인 이메일입니다.' });
     }
 
     // 사용자 생성
-    const user = new User({ email, password });
-    await user.save();
+    const user = await User.create({
+      email: email.toLowerCase().trim(),
+      password: password
+    });
 
     // JWT 토큰 생성
     const token = jwt.sign(
-      { userId: user._id },
+      { userId: user.id },
       process.env.JWT_SECRET,
       { expiresIn: '7d' }
     );
@@ -37,13 +43,37 @@ router.post('/signup', async (req, res) => {
     res.status(201).json({
       token,
       user: {
-        id: user._id,
+        id: user.id,
         email: user.email,
       },
     });
   } catch (error) {
     console.error('회원가입 오류:', error);
-    res.status(500).json({ message: '서버 오류가 발생했습니다.' });
+    
+    // Sequelize 유효성 검사 오류
+    if (error.name === 'SequelizeValidationError') {
+      return res.status(400).json({ 
+        message: error.errors[0]?.message || '입력값이 올바르지 않습니다.' 
+      });
+    }
+    
+    // 중복 키 오류
+    if (error.name === 'SequelizeUniqueConstraintError') {
+      return res.status(400).json({ message: '이미 사용 중인 이메일입니다.' });
+    }
+    
+    // 데이터베이스 연결 오류
+    if (error.name === 'SequelizeConnectionError' || error.name === 'SequelizeConnectionRefusedError') {
+      return res.status(503).json({ 
+        message: '데이터베이스에 연결할 수 없습니다. PostgreSQL이 실행 중인지 확인해주세요.',
+        hint: 'PostgreSQL을 실행하거나 데이터베이스 설정을 확인하세요.'
+      });
+    }
+    
+    res.status(500).json({ 
+      message: error.message || '서버 오류가 발생했습니다.',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
   }
 });
 
@@ -57,7 +87,10 @@ router.post('/login', async (req, res) => {
     }
 
     // 사용자 찾기
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ 
+      where: { email: email.toLowerCase().trim() } 
+    });
+    
     if (!user) {
       return res.status(401).json({ message: '이메일 또는 비밀번호가 올바르지 않습니다.' });
     }
@@ -70,7 +103,7 @@ router.post('/login', async (req, res) => {
 
     // JWT 토큰 생성
     const token = jwt.sign(
-      { userId: user._id },
+      { userId: user.id },
       process.env.JWT_SECRET,
       { expiresIn: '7d' }
     );
@@ -78,13 +111,24 @@ router.post('/login', async (req, res) => {
     res.json({
       token,
       user: {
-        id: user._id,
+        id: user.id,
         email: user.email,
       },
     });
   } catch (error) {
     console.error('로그인 오류:', error);
-    res.status(500).json({ message: '서버 오류가 발생했습니다.' });
+    
+    // 데이터베이스 연결 오류
+    if (error.name === 'SequelizeConnectionError' || error.name === 'SequelizeConnectionRefusedError') {
+      return res.status(503).json({ 
+        message: '데이터베이스에 연결할 수 없습니다. PostgreSQL이 실행 중인지 확인해주세요.'
+      });
+    }
+    
+    res.status(500).json({ 
+      message: error.message || '서버 오류가 발생했습니다.',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
   }
 });
 

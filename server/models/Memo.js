@@ -1,23 +1,38 @@
-const mongoose = require('mongoose');
+const { DataTypes } = require('sequelize');
+const { sequelize } = require('../config/database');
+const User = require('./User');
 
-const memoSchema = new mongoose.Schema({
+// Memo 모델 정의
+const Memo = sequelize.define('Memo', {
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true
+  },
   title: {
-    type: String,
-    required: true,
-    trim: true,
+    type: DataTypes.STRING,
+    allowNull: false
   },
   content: {
-    type: String,
-    required: true,
+    type: DataTypes.TEXT,
+    allowNull: false
   },
-  user: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
-    required: true,
-  },
+  userId: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    references: {
+      model: User,
+      key: 'id'
+    }
+  }
 }, {
+  tableName: 'memos',
   timestamps: true,
+  underscored: true
 });
 
-module.exports = mongoose.model('Memo', memoSchema);
+// 관계 설정
+User.hasMany(Memo, { foreignKey: 'userId', as: 'memos' });
+Memo.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 
+module.exports = Memo;

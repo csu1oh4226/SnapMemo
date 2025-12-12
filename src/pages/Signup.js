@@ -131,7 +131,17 @@ function Signup() {
       await signup(email, password);
       navigate('/memos');
     } catch (err) {
-      setError(err.response?.data?.message || '회원가입에 실패했습니다.');
+      console.error('회원가입 에러:', err);
+      if (err.response) {
+        // 서버에서 응답이 온 경우
+        setError(err.response.data?.message || '회원가입에 실패했습니다.');
+      } else if (err.request) {
+        // 요청은 보냈지만 응답을 받지 못한 경우 (서버가 실행되지 않음)
+        setError('서버에 연결할 수 없습니다. 백엔드 서버가 실행 중인지 확인해주세요.');
+      } else {
+        // 요청 설정 중 오류
+        setError('회원가입 중 오류가 발생했습니다: ' + err.message);
+      }
     } finally {
       setLoading(false);
     }

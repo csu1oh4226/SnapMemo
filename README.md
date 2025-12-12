@@ -40,13 +40,21 @@ npm start
 REACT_APP_API_URL=http://localhost:5000
 ```
 
-### Backend (server/.env)
+### Backend (server/.env) - 선택사항
+
+**🎉 자동 설정 완료! 이제 MongoDB 설정 없이 바로 사용할 수 있습니다!**
+
+서버를 시작하면 자동으로 MongoDB Memory Server가 시작됩니다. 별도 설정이 필요 없습니다!
+
+영구 저장을 원하면 `server/.env` 파일을 생성하고:
 
 ```
 PORT=5000
-MONGODB_URI=mongodb://localhost:27017/snapmemo
+MONGODB_URI=mongodb://localhost:27017/snapmemo  # 또는 MongoDB Atlas URI
 JWT_SECRET=your-secret-key-here
 ```
+
+자세한 내용은 [자동-MongoDB-설정-완료.md](./자동-MongoDB-설정-완료.md)를 참고하세요.
 
 ## 프로젝트 구조
 
