@@ -9,21 +9,7 @@ const api = axios.create({
   },
 });
 
-// 요청 인터셉터: 토큰 추가
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
-  }
-);
-
-// 응답 인터셉터: 401 에러 처리
+// 응답 인터셉터: 네트워크 오류 처리
 api.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -34,27 +20,9 @@ api.interceptors.response.use(
         console.error('백엔드 서버에 연결할 수 없습니다. 서버가 실행 중인지 확인하세요.');
       }
     }
-    
-    if (error.response?.status === 401) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      // 회원가입/로그인 페이지에서는 리다이렉트하지 않음
-      if (!window.location.pathname.includes('/login') && !window.location.pathname.includes('/signup')) {
-        window.location.href = '/login';
-      }
-    }
     return Promise.reject(error);
   }
 );
-
-// Auth API
-export const signup = (email, password) => {
-  return api.post('/api/auth/signup', { email, password });
-};
-
-export const login = (email, password) => {
-  return api.post('/api/auth/login', { email, password });
-};
 
 // Memos API
 export const getMemos = (searchQuery = '') => {
